@@ -1,0 +1,60 @@
+# Terminology
+
+|Name|Description|
+|-|-|
+|Server Action|The native server action by React and Next.js. Used for user actions|
+|Server Query|Used for fetching data using a custom fetch request via the GET method.|
+|Server Mutation|Used for data mutation on the server. This is for special occasions only. Has the same goal as a server action, but uses a custom fetch request and can be executed in parallel. Always use server actions for user actions. Only use this if you encounter a limitation with server actions -> you will know, when you need this 😉|
+
+# Concept
+
+The basic idea is that each server action, query and mutation should behave the same under the hood.
+
+The implementation has the following constraints:
+
+- Input (if any) is always validated via a Zod Schema
+- Returned errors must follow a standardised format (JSON:API specification) to ensure consistency
+- Return value of the success value can be freely chosen and is inferred by typescript
+
+```mermaid
+flowchart TD
+    A[Incoming Request] --> C{Validate Input}
+
+    C -->|Validation ErrorResult| Z[Response]
+    C -->|Validation Success| D{Execute Handler}
+    D -->|ErrorResult| Z[Response]
+    D -->|SuccessResult| Z[Response]
+```
+
+### Input Validation
+
+
+
+## Server Query
+
+The server query is only used to fetch data. It supports input parameters, but those are completely optional.
+Consumption of the server query happens via custom React hooks wrapping `useQuery` and `useInfiniteQuery` from `@tanstack/react-query`.
+
+> [!NOTE]
+> Read more about how to consume a server query, mutation and action in the Clients section.
+
+A server query can be defined in it's own file by exporting a variable holding a server query function created by the `serverQuery` factory function.
+
+The query needs a unique ID (string) set as the first argument.
+This ID is then used in the fetch request to identify this query.
+
+Next, pass in a Zod schema if the query needs input parameters. This can be omitted, if no input is needed.
+
+The last argument is the handler function, which is an async function taking in the input variables (the type is automatically inferred from the Zod schema, if set).  
+Only a `ServerQueryErr` or `ServerQueryOk` may be returned from the handler function. This is to ensure that data is serializable and follows a standardized pattern to ensure consistency.
+
+```ts
+// Important safety-net when accessing this from a client, or if the loader plugin does somehow not work correctly.
+import "server-only";
+
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverQuery } from "server-queries/server";
+import { z } from "zod";
+
+const schema = 
+```
