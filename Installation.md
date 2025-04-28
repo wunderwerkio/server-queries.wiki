@@ -1,5 +1,3 @@
-# Installation
-
 Install the library by running:
 
 ```sh
@@ -10,7 +8,7 @@ pnpm i server-queries
 yarn add server-queries
 ```
 
-### Add the webpack/turbopack loader
+## Add the webpack/turbopack loader
 
 This library relies on a webpack/turbopack loader to alter the source code for proper isolation of client and server code.
 To add the loader, update your `next.config.js` accordingly:
