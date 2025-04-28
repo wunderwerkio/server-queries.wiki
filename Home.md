@@ -4,11 +4,11 @@ The main goal is to provide a common set of utility functions for the server-sid
 
 This module is not a competitor to the native server actions, but rather compliments the existing server actions with functionality that is missing.
 
-## What is this for?
+# What is this for?
 
 This library is for you if you want to do more with server actions or if you want more control and solutions like tRPC are too heavy-weight.
 
-## Key Features
+# Key Features
 
 - Supports Next.js App Router
 - First-class TypeScript support
