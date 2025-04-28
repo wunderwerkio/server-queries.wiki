@@ -1,5 +1,3 @@
-# Server Queries Wiki
-
 Server queries are some sort of Userland implementation of the server actions concept from React and Next.js, but taken a bit further to enable some additional features, such as parallel requests and data fetching, which is not possible or not recommended using the native server actions.
 
 The main goal is to provide a common set of utility functions for the server-side and React hooks for the client for creating and consuming both server queries (what this module implements) and the native server actions.
