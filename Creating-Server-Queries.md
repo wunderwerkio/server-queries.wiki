@@ -155,7 +155,64 @@ export const getUserPostsQuery = serverQuery(
 
     try {
       const response = await fetch(
-        `/api/user/${session.userId}/${input.topic}`,
+        `/api/user/${session.userId}/posts/${input.topic}`,
+        {
+          method: "GET",
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to fetch user posts",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to fetch user posts",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
+```
+
+### Example without input parameters
+
+```ts
+// Important safety-net when accessing this from a client, or if the loader plugin does somehow not work correctly.
+import "server-only";
+
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverQuery } from "server-queries/server";
+import { z } from "zod";
+
+export const getUserData = serverQuery(
+  "get-user-data", // ‼️ The ID of the query (this is important later when importing this query in client code!)
+  async () => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}`,
         {
           method: "GET",
         },
