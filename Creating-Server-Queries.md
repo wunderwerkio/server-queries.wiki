@@ -28,7 +28,85 @@ flowchart TD
 
 ### Input Validation
 
+As recommended by the Next.js docs, it is very important to validate the input parameters of a server action, query or mutation.
+These functions have open API endpoints after all.
 
+Validation is done via the awesome Zod library.
+When creating a server action, query or mutation a Zod schema can be passed in the factory function to indicate that input parameters are needed. The input parameter types are automatically inferred from the schema in TypeScript.
+
+Should the input parameters not match the schema, a error result is returned containing all the validation errors.
+
+### Error Handling
+
+Error handling in this library follows a rather opinionated approach, by having the handler functions return a `ServerQueryResult` type.
+This is very similar to the `Result` type in rust, that hold either a `Ok` or a `Err` value. It turned out that this approach provides a more flexible and convenient way of handling errors compared to the native try/catch error handling.
+
+To ensure consistency across all errors (there may and will be more than one possible error returned from a handler), errors are expected to follow the JSON:API format. (See the specification here: [>JSON:API docs<](https://jsonapi.org/format/#error-objects))
+This format is very well standardized and contains all necessary data to reflect even the most complex errors.
+
+The type of the error must match the following interface:
+
+```ts
+export interface ServerQueryError<TMeta = Record<string, unknown>> {
+  id?: string;
+  links?: {
+    about?: string;
+    type?: string;
+  };
+  status?: string;
+  code?: string;
+  title?: string;
+  detail?: string;
+  source?: {
+    pointer?: string;
+    parameter?: string;
+    header?: string;
+  };
+  meta?: TMeta;
+}
+```
+
+As seen by the optional properties, a `ServerQueryErr` can contain much information, but everything is optional, so at least one property must be set.
+
+**Example**
+
+The handler functions of a server action, query or mutation must return either the error or ok result using custom factory functions:
+
+```ts
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+
+// ...
+
+// This is just the handler of e.g. a server query.
+async () => {
+  if (userHasMissingPrivilege) {
+    return ServerQueryErr({
+      code: "access_denied",
+      title: "Access Denied",
+      detail: "User does not have sufficient privileges to access this query",
+      status: 403,
+      meta: {
+        reason: "missing_privilege",
+      },
+    });
+  }
+
+  if (dataFetchingFailed) {
+    return ServerQueryErr({
+      code: "fetch_failed",
+      title: "Data Fetching Failed",
+      detail: "Could not fetch data from the backend",
+    });
+  }
+
+  return ServerQueryOk({
+    status: "success",
+    data: {
+      // Some arbitrary data...
+    },
+  });
+}
+```
 
 ## Server Query
 
