@@ -126,6 +126,8 @@ Next, pass in a Zod schema if the query needs input parameters. This can be omit
 The last argument is the handler function, which is an async function taking in the input variables (the type is automatically inferred from the Zod schema, if set).  
 Only a `ServerQueryErr` or `ServerQueryOk` may be returned from the handler function. This is to ensure that data is serializable and follows a standardized pattern to ensure consistency.
 
+### Example with input parameters
+
 ```ts
 // Important safety-net when accessing this from a client, or if the loader plugin does somehow not work correctly.
 import "server-only";
@@ -134,5 +136,54 @@ import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
 import { serverQuery } from "server-queries/server";
 import { z } from "zod";
 
-const schema = 
+const schema = z.object({
+  topic: z.enum(["cooking", "sports"]),
+});
+
+export const getUserPostsQuery = serverQuery(
+  "get-user-posts", // ‼️ The ID of the query (this is important later when importing this query in client code!)
+  schema, // The schema for input parameters.
+  async (input) => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}/${input.topic}`,
+        {
+          method: "GET",
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to fetch user data",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to fetch user data",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
 ```
