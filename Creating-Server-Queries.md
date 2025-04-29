@@ -108,7 +108,7 @@ async () => {
 }
 ```
 
-## Server Query
+# Server Query
 
 The server query is only used to fetch data. It supports input parameters, but those are completely optional.
 Consumption of the server query happens via custom React hooks wrapping `useQuery` and `useInfiniteQuery` from `@tanstack/react-query`.
@@ -126,7 +126,7 @@ Next, pass in a Zod schema if the query needs input parameters. This can be omit
 The last argument is the handler function, which is an async function taking in the input variables (the type is automatically inferred from the Zod schema, if set).  
 Only a `ServerQueryErr` or `ServerQueryOk` may be returned from the handler function. This is to ensure that data is serializable and follows a standardized pattern to ensure consistency.
 
-### Example with input parameters
+## Example with input parameters
 
 ```ts
 // Important safety-net when accessing this from a client, or if the loader plugin does somehow not work correctly.
@@ -188,7 +188,7 @@ export const getUserPostsQuery = serverQuery(
 );
 ```
 
-### Example without input parameters
+## Example without input parameters
 
 ```ts
 // Important safety-net when accessing this from a client, or if the loader plugin does somehow not work correctly.
@@ -244,7 +244,7 @@ export const getUserData = serverQuery(
 );
 ```
 
-## Server Action
+# Server Action
 
 This library also provides a factory function for creating server actions that follow the same principles as server queries and mutations.
 By using this factory function, input data is automatically validated via Zod and return values are standardized.
@@ -262,7 +262,7 @@ Contrary to server queries and mutations, the server action does NOT need a ID s
 
 The handler function of a server action must only return either a `ServerQueryErr` or `ServerQueryOk` object.
 
-### Example with input parameters
+## Example with input parameters
 
 ```ts
 "use server";
@@ -332,7 +332,7 @@ export const updateOwnUserNickname = serverQuery(
 );
 ```
 
-### Example without input parameters
+## Example without input parameters
 
 ```ts
 "use server";
