@@ -1,3 +1,5 @@
+Everything described on this page is for the Next.js server side!
+
 # Terminology
 
 |Name|Description|
