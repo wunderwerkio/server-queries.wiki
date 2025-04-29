@@ -201,7 +201,7 @@ import "server-only";
 import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
 import { serverQuery } from "server-queries/server";
 
-export const getUserData = serverQuery(
+export const getUserDataQuery = serverQuery(
   "get-user-data", // ‼️ The ID of the query (this is important later when importing this query in client code!)
   async () => { // The actual handler function with the input parameters as first argument.
     const session = await getSessionSomehow();
@@ -280,7 +280,7 @@ const schema = z.object({
   nickname: z.string(),
 });
 
-export const updateOwnUserNickname = serverQuery(
+export const updateOwnUserNicknameAction = serverAction(
   schema, // The schema for input parameters.
   async (input) => { // The actual handler function with the input parameters as first argument.
     const session = await getSessionSomehow();
@@ -344,7 +344,158 @@ export const updateOwnUserNickname = serverQuery(
 import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
 import { serverAction } from "server-queries/server";
 
-export const updateUserTimestamp = serverQuery(
+export const updateUserTimestampAction = serverAction(
+  async () => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            timestamp: new Date().getTime(),
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          }
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to update user",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to update user",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
+```
+
+# Server Mutation
+
+A server mutation has the same purpose as a server action, but follows a very similar implementation of a server query, meaning it is called via a custom fetch request with the POST HTTP method.
+
+> [!IMPORTANT]
+> It is always preferred to use a server action for any kind of user mutation!
+> The only difference of a server mutation to a server action is that it *can run in parallel*, where execution of multiple server actions always happens sequentially.
+>
+> You will know, when you need a server mutation instead of a server action, when you hit such limitation in your app.
+> One such use case would be to trigger an event from a user action for analytics, but due to this happening transparently in the background it would degrade the user experience if a real user interaction (e.g. user clicking the submit button on a form) would have to wait for this event to be processed. In such case triggering the event via a server mutation would make more sense.
+
+> [!NOTE]
+> Read more about how to consume a server query, mutation and action in the Clients section.
+
+A server mutation can be created in the exact same way as the server query above, just by using the `serverMutation` factory function.
+It supports both input parameters by passing in a Zod schema, or no input parameters by omitting it.
+
+The handler function of a server mutation must also only return either a `ServerQueryErr` or `ServerQueryOk` object.
+
+## Example with input parameters
+
+```ts
+"use server";
+
+import { revalidateTag } from "next/cache";
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverMutation } from "server-queries/server";
+import { z } from "zod";
+
+const schema = z.object({
+  nickname: z.string(),
+});
+
+export const updateOwnUserNicknameMutation = serverMutation(
+  "update-own-user-nickname", // ‼️ The ID of the mutation (this is important later when importing this query in client code!)
+  schema, // The schema for input parameters.
+  async (input) => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            nickname: input.nickname,
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          }
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to update user",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Revalidate Next.js caches here.
+      revalidateTag('user-data');
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to update user",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
+```
+
+## Example without input parameters
+
+```ts
+"use server";
+
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverMutation } from "server-queries/server";
+
+export const updateUserTimestampMutation = serverMutation(
+  "update-user-timestamp", // ‼️ The ID of the mutation (this is important later when importing this query in client code!)
   async () => { // The actual handler function with the input parameters as first argument.
     const session = await getSessionSomehow();
     if (!session.authenticated) {
