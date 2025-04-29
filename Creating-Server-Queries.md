@@ -1,4 +1,6 @@
-Everything described on this page is for the Next.js server side!
+> [!IMPORTANT]
+> Everything described on this page is for the **Next.js server side**!  
+> So it is safe to use e.g. credentials from env variables, or directly fetch data from the database.
 
 # Terminology
 
