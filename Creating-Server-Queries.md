@@ -196,7 +196,6 @@ import "server-only";
 
 import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
 import { serverQuery } from "server-queries/server";
-import { z } from "zod";
 
 export const getUserData = serverQuery(
   "get-user-data", // ‼️ The ID of the query (this is important later when importing this query in client code!)
@@ -237,6 +236,154 @@ export const getUserData = serverQuery(
       return ServerQueryErr({
         code: "fetch_error",
         title: "Failed to fetch user data",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
+```
+
+## Server Action
+
+This library also provides a factory function for creating server actions that follow the same principles as server queries and mutations.
+By using this factory function, input data is automatically validated via Zod and return values are standardized.
+
+Server Actions are only for user actions!
+Do not use them for fetching data, only for mutating data after the user interacted with your app.
+
+> [!NOTE]
+> Read more about how to consume a server query, mutation and action in the Clients section.
+
+A server action can be created in the exact same way as the server query above, just by using the `serverAction` factory function.
+It supports both input parameters by passing in a Zod schema, or no input parameters by omitting it.
+
+Contrary to server queries and mutations, the server action does NOT need a ID set as the first argument, due to the request being handled by React / Next.js automatically.
+
+The handler function of a server action must only return either a `ServerQueryErr` or `ServerQueryOk` object.
+
+### Example with input parameters
+
+```ts
+"use server";
+
+import { revalidateTag } from "next/cache";
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverAction } from "server-queries/server";
+import { z } from "zod";
+
+const schema = z.object({
+  nickname: z.string(),
+});
+
+export const updateOwnUserNickname = serverQuery(
+  schema, // The schema for input parameters.
+  async (input) => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            nickname: input.nickname,
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          }
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to update user",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Revalidate Next.js caches here.
+      revalidateTag('user-data');
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to update user",
+        detail: e instanceof Error ? e.message : undefined,
+        status: "500",
+      });
+    }
+  },
+);
+```
+
+### Example without input parameters
+
+```ts
+"use server";
+
+import { ServerQueryErr, ServerQueryOk } from "server-queries/results";
+import { serverAction } from "server-queries/server";
+
+export const updateUserTimestamp = serverQuery(
+  async () => { // The actual handler function with the input parameters as first argument.
+    const session = await getSessionSomehow();
+    if (!session.authenticated) {
+      return ServerQueryErr({
+        code: "unauthenticated",
+        title: "Unauthenticated",
+        detail: "User must be logged in to use this resource"
+      });
+    }
+
+    try {
+      const response = await fetch(
+        `/api/user/${session.userId}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            timestamp: new Date().getTime(),
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          }
+        },
+      );
+
+      if (!response.ok) {
+        // Optionally, parse the response body if the backend returns
+        // a error with more information.
+
+        return ServerQueryErr({
+          code: "fetch_error",
+          message: "Failed to update user",
+          status: response.status.toString(),
+        });
+      }
+
+      const data = await response.json();
+
+      // Return the data here as `ServerQueryOk`.
+      return ServerQueryOk(data);
+    } catch (e) {
+      return ServerQueryErr({
+        code: "fetch_error",
+        title: "Failed to update user",
         detail: e instanceof Error ? e.message : undefined,
         status: "500",
       });
